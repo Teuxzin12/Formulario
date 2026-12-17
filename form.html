@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vaga de Programador</title>
+  <link rel="stylesheet" href="estilo/style.css">
+  <script src="libs/jquery-4.0.0.min.js"></script>
+  <script src="libs/jquery.mask.js"></script>
+</head>
+<body>
+  <main class="corpo">
+
+    <header class="titulo">
+      <h1>Vaga de Programador</h1>
+    </header>
+
+    <form id="formVaga" novalidate>
+      <fieldset class="secao">
+        <legend>Dados de contato</legend>
+        <label for="nome">Nome</label>
+        <input type="text" id="nome" name="nome" required>
+
+        <label for="email">E-mail</label>
+        <input type="email" id="email" name="email" required>
+
+        <label for="telefone">Telefone</label>
+        <input type="tel" id="telefone" name="telefone" required placeholder="(00) 00000-0000">
+      </fieldset>
+
+      <fieldset class="secao">
+        <legend>Sobre você</legend>
+        <label for="sobre">Conte um pouco sobre você</label>
+        <textarea id="sobre" name="sobre" rows="5"></textarea>
+      </fieldset>
+
+      <fieldset class="secao">
+        <legend>Formação e experiência</legend>
+        <label for="formacao">Formação acadêmica</label>
+        <select id="formacao" name="formacao" required>
+          <option value="">Selecione</option>
+          <option>Fundamental incompleto</option>
+          <option>Fundamental completo</option>
+          <option>Ensino médio incompleto</option>
+          <option>Ensino médio completo</option>
+          <option>Ensino superior</option>
+        </select>
+
+        <label for="experiencia">Experiência profissional</label>
+        <textarea id="experiencia" name="experiencia" rows="5"></textarea>
+      </fieldset>
+
+      <fieldset class="secao">
+        <legend>Pretensão e disponibilidade</legend>
+        <label for="pretensao">Pretensão salarial (R$)</label>
+        <input type="text" id="pretensao" name="pretensao" inputmode="numeric" placeholder="0,00">
+
+        <label for="inicio">Pode começar em</label>
+        <input type="date" id="inicio" name="inicio">
+      </fieldset>
+
+      <fieldset class="secao">
+        <legend>Documentos</legend>
+        <label for="curriculo">Currículo (PDF ou Word)</label>
+        <input type="file" id="curriculo" name="curriculo" accept=".pdf,.doc,.docx" required>
+
+        <label for="documento">RG ou CNH (PDF ou imagem)</label>
+        <input type="file" id="documento" name="documento" accept=".pdf,image/*" required>
+      </fieldset>
+
+      <button type="submit" class="botao">Enviar candidatura</button>
+      <p id="mensagem" class="mensagem" role="status" aria-live="polite"></p>
+    </form>
+
+  </main>
+
+  <script>
+    $(function () {
+      $('#telefone').mask('(00) 00000-0000');
+      $('#pretensao').mask('#.##0,00', { reverse: true });
+      
+      var ENDPOINT = '';
+      var MAX_MB = 5;
+
+      function mostrar(texto, erro) {
+        $('#mensagem').text(texto).toggleClass('erro', !!erro).toggleClass('ok', !erro);
+      }
+
+      $('#formVaga').on('submit', function (e) {
+        e.preventDefault();
+        var form = this;
+
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          return;
+        }
+
+        var arquivos = [form.curriculo.files[0], form.documento.files[0]];
+        for (var i = 0; i < arquivos.length; i++) {
+          if (arquivos[i] && arquivos[i].size > MAX_MB * 1024 * 1024) {
+            mostrar('"' + arquivos[i].name + '" passa de ' + MAX_MB + ' MB. Envie um arquivo menor.', true);
+            return;
+          }
+        }
+
+        var dados = new FormData(form);
+        // envia o salário sem máscara (ex.: 1.500,00 -> 1500.00)
+        dados.set('pretensao', $('#pretensao').val().replace(/\./g, '').replace(',', '.'));
+
+        var $botao = $(form).find('.botao').prop('disabled', true).text('Enviando...');
+
+        var envio = ENDPOINT
+          ? fetch(ENDPOINT, { method: 'POST', body: dados }).then(function (r) {
+              if (!r.ok) throw new Error('Falha no envio');
+            })
+          : Promise.resolve();
+
+        envio
+          .then(function () {
+            mostrar('Candidatura enviada! Entraremos em contato.', false);
+            form.reset();
+          })
+          .catch(function () {
+            mostrar('Não foi possível enviar. Tente novamente.', true);
+          })
+          .finally(function () {
+            $botao.prop('disabled', false).text('Enviar candidatura');
+          });
+      });
+    });
+  </script>
+</body>
+</html>
